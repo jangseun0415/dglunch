@@ -11,8 +11,8 @@ st.set_page_config(
     layout="centered",
 )
 
-# 음식 정보예요.
-# 실제 학교에서 제공하는 정보가 있다면 설명을 수정해 주세요.
+# 음식 이름, 그림, 설명을 저장해요.
+# 설명은 일반적인 소개이며 실제 급식 정보와 다를 수 있어요.
 MENUS = [
     {
         "name": "친환경잡곡밥",
@@ -58,11 +58,10 @@ MENUS = [
     },
 ]
 
-# 파이썬의 음식 정보를 자바스크립트에서도 사용할 수 있게 바꿔요.
+# 파이썬의 음식 정보를 자바스크립트에서 사용할 수 있게 바꿔요.
 menu_json = json.dumps(MENUS, ensure_ascii=False).replace("</", "<\\/")
 
-# HTML, CSS, 자바스크립트로 화면과 애니메이션을 만들어요.
-# 외부 UI 라이브러리 없이 브라우저의 기본 기능을 사용해요.
+# HTML은 화면 구조, CSS는 디자인, 자바스크립트는 클릭 동작을 담당해요.
 html = """
 <!DOCTYPE html>
 <html lang="ko">
@@ -97,14 +96,15 @@ html = """
         outline-offset: 4px;
     }
 
-    /* 반투명한 macOS 스타일의 바깥 창이에요. */
+    /* macOS처럼 둥근 모서리와 은은한 그림자를 넣어요. */
     .window {
         overflow: hidden;
         border: 1px solid rgba(255, 255, 255, .9);
         border-radius: 24px;
         background: linear-gradient(145deg, #fff8fa, #f0f3fb);
-        box-shadow: 0 16px 38px rgba(45, 42, 72, .10),
-                    inset 0 0 0 1px rgba(100, 100, 120, .06);
+        box-shadow:
+            0 16px 38px rgba(45, 42, 72, .10),
+            inset 0 0 0 1px rgba(100, 100, 120, .06);
     }
 
     .toolbar {
@@ -243,7 +243,7 @@ html = """
         color: var(--muted);
     }
 
-    /* dialog를 닫기 전에 퇴장 애니메이션을 재생해요. */
+    /* 투명도와 크기를 함께 바꿔 부드럽게 열고 닫아요. */
     dialog {
         width: min(440px, calc(100% - 32px));
         max-height: calc(100dvh - 32px);
@@ -285,6 +285,7 @@ html = """
         border-bottom: 1px solid #ededf2;
     }
 
+    /* 왼쪽 위 빨간 버튼으로 상세 창을 닫을 수 있어요. */
     .close-dot {
         display: grid;
         place-items: center;
@@ -351,17 +352,6 @@ html = """
         line-height: 1.7;
     }
 
-    .done-button {
-        width: 100%;
-        margin-top: 22px;
-        padding: 12px;
-        border: none;
-        border-radius: 12px;
-        color: white;
-        background: #303039;
-        cursor: pointer;
-    }
-
     @media (max-width: 420px) {
         main { padding: 23px 14px; }
         .food-button { gap: 10px; }
@@ -370,7 +360,7 @@ html = """
         .heart-button { min-width: 56px; padding: 9px; }
     }
 
-    /* 움직임 줄이기를 설정한 사용자는 애니메이션을 생략해요. */
+    /* 기기의 '움직임 줄이기' 설정도 존중해요. */
     @media (prefers-reduced-motion: reduce) {
         *, *::backdrop {
             transition: none !important;
@@ -407,11 +397,12 @@ html = """
     </main>
 </section>
 
-<!-- 기본 dialog는 키보드 초점 관리와 모달 동작을 지원해요. -->
+<!-- 하단 닫기 버튼은 제거하고 위쪽 빨간 버튼만 남겼어요. -->
 <dialog id="food-dialog" aria-labelledby="detail-name"
         aria-describedby="detail-description">
     <div class="dialog-toolbar">
-        <button id="close-dot" class="close-dot" aria-label="상세 창 닫기">×</button>
+        <button id="close-dot" class="close-dot"
+                aria-label="상세 창 닫기" title="닫기">×</button>
         <span class="dot yellow" aria-hidden="true"></span>
         <span class="dot green" aria-hidden="true"></span>
         <span class="dialog-label">음식 정보</span>
@@ -427,8 +418,6 @@ html = """
             일반적인 음식 소개입니다. 실제 재료·영양·알레르기 정보는
             학교의 공식 급식 안내를 확인해 주세요.
         </div>
-
-        <button id="done-button" class="done-button">닫기</button>
     </div>
 </dialog>
 
@@ -444,10 +433,12 @@ html = """
     let isClosing = false;
     let lastTrigger = null;
 
-    // 저장된 하트를 불러와요.
-    // 브라우저에서 저장소를 막아도 나머지 기능은 사용할 수 있어요.
+    // 현재 탭에 저장된 하트 수를 불러와요.
     try {
-        const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
+        const saved = JSON.parse(
+            sessionStorage.getItem(storageKey) || "{}"
+        );
+
         if (saved && typeof saved === "object" && !Array.isArray(saved)) {
             counts = saved;
         }
@@ -459,11 +450,11 @@ html = """
         try {
             sessionStorage.setItem(storageKey, JSON.stringify(counts));
         } catch (error) {
-            // 저장할 수 없으면 현재 화면에서만 하트를 유지해요.
+            // 저장소 사용이 막혀 있으면 현재 화면에서만 유지해요.
         }
     }
 
-    // 음식 정보를 채운 다음 상세 창을 열어요.
+    // 선택한 음식 정보를 넣고 창을 열어요.
     function openFood(menu, trigger) {
         if (dialog.open || isClosing) return;
 
@@ -474,19 +465,19 @@ html = """
         image.alt = menu.name;
 
         document.getElementById("detail-name").textContent = menu.name;
-        document.getElementById("detail-category").textContent = menu.category;
+        document.getElementById("detail-category").textContent =
+            menu.category;
         document.getElementById("detail-description").textContent =
             menu.description;
 
         dialog.showModal();
 
-        // 시작 크기가 먼저 그려진 뒤 목표 크기로 바뀌게 해요.
-        // 이를 통해 열리는 애니메이션을 부드럽게 보여 줘요.
+        // 처음 상태를 계산한 다음 애니메이션을 시작해요.
         void dialog.offsetWidth;
         dialog.classList.add("visible");
     }
 
-    // 창을 즉시 없애지 않고 퇴장 효과가 끝난 뒤 닫아요.
+    // 퇴장 애니메이션이 끝난 다음 창을 닫아요.
     function closeFood() {
         if (!dialog.open || isClosing) return;
 
@@ -497,21 +488,24 @@ html = """
             dialog.close();
             isClosing = false;
 
-            // 창을 열었던 음식 버튼으로 키보드 초점을 돌려줘요.
+            // 창을 열었던 음식 버튼으로 초점을 되돌려요.
             if (lastTrigger) lastTrigger.focus();
         }, reduceMotion.matches ? 0 : 340);
     }
 
-    document.getElementById("close-dot").addEventListener("click", closeFood);
-    document.getElementById("done-button").addEventListener("click", closeFood);
+    // 위쪽 빨간 버튼을 누르면 닫아요.
+    document.getElementById("close-dot").addEventListener(
+        "click",
+        closeFood
+    );
 
-    // Esc로 닫을 때도 같은 애니메이션을 사용해요.
+    // Esc 키로 닫을 때도 애니메이션을 적용해요.
     dialog.addEventListener("cancel", (event) => {
         event.preventDefault();
         closeFood();
     });
 
-    // 창 바깥 배경을 누르면 닫아요.
+    // 상세 창 바깥 배경을 누르면 닫아요.
     dialog.addEventListener("click", (event) => {
         if (event.target !== dialog) return;
 
@@ -525,11 +519,14 @@ html = """
         if (outside) closeFood();
     });
 
-    // 메뉴마다 사진, 이름, 하트 버튼을 만들어요.
+    // 메뉴 카드와 하트 버튼을 만들어요.
     const list = document.getElementById("menu-list");
 
     menus.forEach((menu) => {
-        if (!Number.isSafeInteger(counts[menu.name]) || counts[menu.name] < 0) {
+        if (
+            !Number.isSafeInteger(counts[menu.name]) ||
+            counts[menu.name] < 0
+        ) {
             counts[menu.name] = 0;
         }
 
@@ -538,7 +535,10 @@ html = """
 
         const foodButton = document.createElement("button");
         foodButton.className = "food-button";
-        foodButton.setAttribute("aria-label", menu.name + " 정보 보기");
+        foodButton.setAttribute(
+            "aria-label",
+            menu.name + " 정보 보기"
+        );
         foodButton.setAttribute("aria-haspopup", "dialog");
 
         const image = document.createElement("img");
@@ -548,6 +548,7 @@ html = """
         image.loading = "lazy";
 
         const text = document.createElement("span");
+
         const name = document.createElement("span");
         name.className = "food-name";
         name.textContent = menu.name;
@@ -558,16 +559,21 @@ html = """
 
         text.append(name, category);
         foodButton.append(image, text);
-        foodButton.addEventListener("click", () => openFood(menu, foodButton));
+
+        foodButton.addEventListener("click", () => {
+            openFood(menu, foodButton);
+        });
 
         const heartButton = document.createElement("button");
         heartButton.className = "heart-button";
 
+        // 하트 버튼에 최신 숫자를 표시해요.
         function updateHeart() {
             heartButton.textContent = "❤️ " + counts[menu.name];
             heartButton.setAttribute(
                 "aria-label",
-                menu.name + " 하트 추가, 현재 " + counts[menu.name] + "개"
+                menu.name + " 하트 추가, 현재 " +
+                counts[menu.name] + "개"
             );
         }
 
@@ -587,11 +593,10 @@ html = """
 </html>
 """
 
-# 음식 정보를 HTML 안에 넣어요.
+# 준비한 음식 정보를 화면 코드에 넣어요.
 html = html.replace("__MENU_DATA__", menu_json)
 
-# 애니메이션과 클릭 동작은 이 화면 안에서 처리하므로
-# 버튼을 누를 때마다 파이썬 앱 전체를 다시 실행하지 않아요.
+# HTML 화면을 Streamlit 앱 안에 표시해요.
 components.html(
     html,
     height=1120,
