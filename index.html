@@ -1,155 +1,689 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>당곡고등학교 점심 급식</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px 16px;
-      font-family: system-ui, sans-serif;
-      line-height: 1.6;
-      color: #17243a;
-      background: #eef3f9;
-    }
-    main {
-      max-width: 520px;
-      margin: 24px auto;
-      padding: 24px;
-      border-radius: 16px;
-      background: white;
-      box-shadow: 0 4px 20px #17243a14;
-    }
-    h1 { margin: 0 0 20px; font-size: 1.6rem; }
-    h2 { font-size: 1.2rem; }
-    label { display: block; margin-bottom: 6px; font-weight: 700; }
-    input {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #68788e;
-      border-radius: 8px;
-      font: inherit;
-      color: inherit;
-      background: white;
-    }
-    #meal { margin-top: 20px; border-top: 1px solid #dce3ed; }
-    #menu { padding-left: 1.5em; }
-    #menu li { margin: 4px 0; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두근두근 급식실 · 당곡고등학교</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, "Malgun Gothic", sans-serif; color: #292936; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 8px; background: #f4f2f8; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #246acc; outline-offset: 3px; }
+
+  .desktop {
+    position: relative; isolation: isolate; overflow: hidden;
+    height: max(580px, calc(100dvh - 16px)); border-radius: 20px;
+    background: radial-gradient(ellipse at 10% 5%, #ffd9c8, transparent 50%),
+                radial-gradient(ellipse at 90% 5%, #d6c5ff, transparent 50%),
+                linear-gradient(145deg, #f59bb6, #9788dc 48%, #456ab0);
+  }
+  .wallpaper { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .wave {
+    position: absolute; width: 150%; height: 75%; left: -25%;
+    border-radius: 48% 52% 0 0; box-shadow: 0 -20px 70px #ffffff26;
+  }
+  .one { top: 40%; transform: rotate(-19deg); background: linear-gradient(145deg, #fcb8c2, #6b7ad0); }
+  .two { top: 59%; left: -5%; transform: rotate(17deg); background: linear-gradient(145deg, #a5bdf4, #3c529e); }
+  .three { top: 78%; transform: rotate(-14deg); background: linear-gradient(145deg, #738cd9, #344e99); }
+
+  .menu-bar {
+    position: absolute; inset: 0 0 auto; z-index: 4; height: 38px;
+    display: flex; align-items: center; padding: 0 8px;
+    background: #ffffff92; backdrop-filter: blur(20px); font-size: 12px;
+  }
+  .menu-group { position: relative; }
+  .menu-trigger, .dropdown button { border: 0; background: transparent; color: #302b40; }
+  .menu-trigger { padding: 6px 8px; border-radius: 6px; }
+  .menu-trigger:hover, .menu-trigger[aria-expanded="true"] { background: #ffffffa0; }
+  .finder { font-weight: 750; }
+  .dropdown {
+    position: absolute; top: 34px; left: 0; width: 158px; padding: 5px;
+    border-radius: 10px; background: #fcfaff; box-shadow: 0 10px 25px #28203c38;
+  }
+  .menu-group:last-of-type .dropdown { left: auto; right: 0; }
+  .dropdown button { display: block; width: 100%; padding: 8px; text-align: left; border-radius: 5px; }
+  .dropdown button:hover { background: #e5ecff; }
+  .clock { margin-left: auto; white-space: nowrap; font-size: 11px; }
+
+  .shortcuts { position: absolute; top: 52px; right: 12px; display: grid; gap: 8px; }
+  .shortcut, .dock-button {
+    display: grid; justify-items: center; gap: 5px;
+    border: 0; background: transparent; border-radius: 12px;
+  }
+  .shortcut { padding: 6px; color: #24203a; font-size: 12px; font-weight: 700; }
+  .shortcut:hover, .dock-button:hover { background: #ffffff48; }
+  .app-icon {
+    display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px;
+    border: 1px solid #fff9; box-shadow: 0 4px 12px #30204826; font-size: 23px;
+  }
+  .pink { background: linear-gradient(145deg, #fff8fb, #ffd0df); }
+  .blue { background: linear-gradient(145deg, #f5fbff, #c9ddff); }
+  .dock {
+    position: absolute; z-index: 3; bottom: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 6px 12px; border: 1px solid #fff8;
+    border-radius: 19px; background: #ffffff6b; backdrop-filter: blur(20px);
+  }
+  .dock-button { padding: 3px 6px; }
+  .running-dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+  .dock-button[aria-expanded="true"] .running-dot { background: #353040; }
+
+  .app-window {
+    position: absolute; z-index: 1; display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid #fff; border-radius: 19px; background: #faf9f9f5;
+    box-shadow: 0 20px 50px #23184445;
+  }
+  .app-window.front { z-index: 2; }
+  .toolbar {
+    display: flex; flex-shrink: 0; align-items: center; gap: 8px; min-height: 44px;
+    padding: 8px 14px; background: #fff9; border-bottom: 1px solid #0001; font-size: 13px;
+  }
+  .drag-handle { cursor: grab; touch-action: none; user-select: none; }
+  .drag-handle:active { cursor: grabbing; }
+  .dot, .close-dot { width: 14px; height: 14px; border-radius: 50%; }
+  .yellow { background: #ffbd2e; }
+  .green { background: #28c840; }
+  .close-dot {
+    width: 22px; height: 22px; padding: 0; border: 0;
+    background: #ff6058; color: #53130f; line-height: 1;
+  }
+  .window-content { min-height: 0; overflow: auto; padding: 20px; }
+  .eyebrow { margin: 0 0 5px; color: #a4325a; font-size: 11px; font-weight: 750; letter-spacing: 2px; }
+  h1, h2 { margin: 0 0 12px; }
+  .date-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+  .date-row input, .today-button {
+    border: 1px solid #928a9e; border-radius: 8px; padding: 6px 8px; background: white; color: inherit;
+  }
+  .hint, .footer, .food-category { color: #595565; font-size: 12px; line-height: 1.6; }
+  .status { min-height: 1.5em; margin-bottom: 8px; font-size: 14px; }
+  .calories { font-weight: 700; margin: 0 0 12px; }
+  .menu-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .menu-card { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 13px; background: white; }
+  .food-button {
+    display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0;
+    padding: 2px; border: 0; text-align: left; color: inherit; background: transparent;
+  }
+  .food-name { display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+  .food-category { display: block; }
+  .food-image, .placeholder {
+    width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: #eeeaf3;
+  }
+  .food-image { object-fit: cover; }
+  .placeholder { display: grid; place-items: center; }
+  .heart-button { padding: 6px 8px; border: 1px solid #f7c8d7; border-radius: 10px; background: #fff1f5; color: #9d244e; }
+
+  .tray {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px;
+    padding: 10px; border-radius: 20px; background: linear-gradient(145deg, #e4e9ef, #bcc6d1);
+  }
+  .tray-cell {
+    display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 106px;
+    padding: 5px 3px; border: 1px solid #aeb9c7; border-radius: 12px;
+    background: linear-gradient(145deg, #cdd6e0, #edf1f6); color: #30394c;
+    box-shadow: inset 2px 3px 7px #6e7d922b; font-size: 12px; overflow-wrap: anywhere;
+  }
+  .tray-cell.large { grid-column: span 2; min-height: 120px; }
+  .tray-cell .food-image, .tray-cell .placeholder { max-width: 100%; border-radius: 50%; }
+  .dessert { margin-top: 14px; }
+  .dessert h3 { margin: 0 0 7px; font-size: 14px; }
+
+  dialog {
+    width: min(420px, calc(100% - 28px)); max-height: 85dvh; padding: 0;
+    border: 1px solid #fff; border-radius: 18px; background: #fcfcfe; color: inherit;
+    box-shadow: 0 20px 70px #14142d55;
+  }
+  dialog::backdrop { background: #1e193060; backdrop-filter: blur(4px); }
+  .detail-content { padding: 16px; }
+  .detail-image { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; }
+  .badge { display: inline-block; margin: 9px 0; padding: 4px 8px; border-radius: 7px; background: #ffeaf1; color: #92264e; font-size: 12px; }
+  .description { white-space: pre-line; line-height: 1.65; }
+  @media (max-width: 640px) {
+    .shortcuts { display: flex; top: 42px; }
+    .shortcut .app-icon { width: 34px; height: 34px; font-size: 18px; }
+    .window-content { padding: 12px; }
+    .menu-trigger { padding: 6px 5px; }
+  }
+</style>
 </head>
 <body>
-  <main>
-    <h1>당곡고등학교 점심 급식</h1>
-    <label for="date">급식 날짜</label>
-    <input id="date" type="date" required>
+<div id="desktop" class="desktop">
+  <div class="wallpaper" aria-hidden="true">
+    <div class="wave one"></div><div class="wave two"></div><div class="wave three"></div>
+  </div>
 
-    <p id="status" role="status"></p>
-    <section id="meal" aria-labelledby="meal-title" hidden>
-      <h2 id="meal-title">점심 메뉴</h2>
-      <ul id="menu"></ul>
-      <p id="calories"></p>
-    </section>
-  </main>
+  <nav id="menu-bar" class="menu-bar" aria-label="바탕화면 메뉴">
+    <div class="menu-group">
+      <button class="menu-trigger finder" aria-controls="finder-menu" aria-expanded="false">Finder</button>
+      <div class="dropdown" id="finder-menu" hidden>
+        <button data-action="about">급식실 정보</button>
+        <button data-action="desktop">바탕화면 보기</button>
+      </div>
+    </div>
+    <div class="menu-group">
+      <button class="menu-trigger" aria-controls="app-menu" aria-expanded="false">앱</button>
+      <div class="dropdown" id="app-menu" hidden>
+        <button data-action="meal">급식 열기</button>
+        <button data-action="tray">급식판 열기</button>
+      </div>
+    </div>
+    <div class="menu-group">
+      <button class="menu-trigger" aria-controls="go-menu" aria-expanded="false">이동</button>
+      <div class="dropdown" id="go-menu" hidden>
+        <button data-action="today">오늘 급식으로 이동</button>
+        <button data-action="desktop">바탕화면 보기</button>
+      </div>
+    </div>
+    <div class="menu-group">
+      <button class="menu-trigger" aria-controls="window-menu" aria-expanded="false">윈도우</button>
+      <div class="dropdown" id="window-menu" hidden>
+        <button data-action="arrange">창 위치 정리</button>
+        <button data-action="close-active">현재 창 닫기</button>
+        <button data-action="desktop">모든 창 닫기</button>
+      </div>
+    </div>
+    <div class="menu-group">
+      <button class="menu-trigger" aria-controls="help-menu" aria-expanded="false">도움말</button>
+      <div class="dropdown" id="help-menu" hidden>
+        <button data-action="help">사용 방법</button>
+      </div>
+    </div>
+    <time id="clock" class="clock" title="한국 시간"></time>
+  </nav>
 
-  <script>
-    const dateInput = document.querySelector('#date');
-    const status = document.querySelector('#status');
-    const meal = document.querySelector('#meal');
-    const menu = document.querySelector('#menu');
-    const calories = document.querySelector('#calories');
-    const endpoint = 'https://open.neis.go.kr/hub/mealServiceDietInfo';
+  <div id="shortcuts" class="shortcuts" aria-label="바탕화면 바로가기"></div>
 
-    let currentRequest;
+  <section id="meal-window" class="app-window" aria-labelledby="meal-title" hidden>
+    <header class="toolbar drag-handle">
+      <button class="close-dot" aria-label="급식 창 닫기">×</button>
+      <span class="dot yellow" aria-hidden="true"></span><span class="dot green" aria-hidden="true"></span>
+      <span>점심 급식</span>
+    </header>
+    <div class="window-content">
+      <p class="eyebrow">DANGGOK HIGH SCHOOL</p>
+      <h1 id="meal-title">두근두근 급식실</h1>
+      <div class="date-row">
+        <label for="meal-date">급식 날짜</label>
+        <input id="meal-date" type="date" required>
+        <button class="today-button">오늘</button>
+      </div>
+      <p class="status" role="status"></p>
+      <p class="calories" hidden></p>
+      <ul id="menu-list" class="menu-list"></ul>
+      <p class="footer">하트는 이 브라우저 탭에 저장돼요. 알레르기 정보는 학교 공식 급식표를 확인해 주세요.</p>
+    </div>
+  </section>
 
-    function todayInKorea() {
-      // 브라우저가 어느 시간대에 있든 서울의 연·월·일을 사용합니다.
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Seoul',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(new Date());
-      const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-      return `${values.year}-${values.month}-${values.day}`;
+  <section id="tray-window" class="app-window" aria-labelledby="tray-title" hidden>
+    <header class="toolbar drag-handle">
+      <button class="close-dot" aria-label="급식판 창 닫기">×</button>
+      <span class="dot yellow" aria-hidden="true"></span><span class="dot green" aria-hidden="true"></span>
+      <span>점심 급식판</span>
+    </header>
+    <div class="window-content">
+      <p class="eyebrow">LUNCH TRAY</p>
+      <h2 id="tray-title">점심 급식판</h2>
+      <div class="date-row">
+        <label for="tray-date">급식 날짜</label>
+        <input id="tray-date" type="date" required>
+        <button class="today-button">오늘</button>
+      </div>
+      <p class="status" role="status"></p>
+      <p class="calories" hidden></p>
+      <div id="tray" class="tray" aria-label="급식판 미리보기" hidden></div>
+      <section id="dessert" class="dessert" hidden>
+        <h3>곁들임·추가 메뉴</h3>
+        <ul id="extras" class="menu-list"></ul>
+      </section>
+      <p class="footer">학습용 예시 배치예요. 실제 배식 위치와 양은 다를 수 있어요.</p>
+    </div>
+  </section>
+
+  <nav id="dock" class="dock" aria-label="앱 Dock"></nav>
+</div>
+
+<dialog id="info-dialog" aria-labelledby="detail-name" aria-describedby="detail-description">
+  <div class="toolbar">
+    <form method="dialog"><button class="close-dot" aria-label="정보 창 닫기">×</button></form>
+    <span>정보</span>
+  </div>
+  <div class="detail-content">
+    <img id="detail-image" class="detail-image" alt="" hidden>
+    <span id="detail-category" class="badge" hidden></span>
+    <h2 id="detail-name"></h2>
+    <p id="detail-description" class="description"></p>
+    <p id="detail-notice" class="hint" hidden>등록된 사진은 참고용이에요. 실제 음식과 알레르기 정보는 학교 급식 안내를 확인해 주세요.</p>
+  </div>
+</dialog>
+
+<script>
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const desktop = $("#desktop");
+  const dialog = $("#info-dialog");
+
+  // 나이스의 메뉴 이름을 키로 사용해, 일치하는 음식에만 사진과 설명을 붙여요.
+  const foodInfo = new Map([
+    ["친환경잡곡밥", ["c53d23e437", "밥", "여러 종류의 곡물을 함께 지은 밥이에요."]],
+    ["꿀호떡", ["59b516dc57", "간식", "달콤한 속을 넣어 만든 호떡이에요."]],
+    ["설렁탕", ["5e8289afa5", "국·탕", "소뼈와 고기 등을 오래 끓여 만드는 국물 요리예요."]],
+    ["고등어무조림", ["99642e7234", "생선 반찬", "고등어와 무를 양념에 함께 조린 음식이에요."]],
+    ["시금치나물", ["84e0a53dd7", "채소 반찬", "시금치를 데쳐 양념에 무친 나물이에요."]],
+    ["미트볼데리야끼볶음", ["9a1ecd6e01", "고기 반찬", "미트볼에 달콤하고 짭짤한 데리야끼 소스를 더한 볶음 요리예요."]],
+    ["배추김치", ["5c64fa15e3", "김치", "배추를 양념해 발효시킨 김치예요."]]
+  ]);
+  const photoUrl = id => `https://greatsong.github.io/screens/meal/d/${id}.webp`;
+
+  const apps = {
+    meal: { title: "점심 급식", icon: "📋", color: "pink", window: $("#meal-window") },
+    tray: { title: "급식판", icon: "🍱", color: "blue", window: $("#tray-window") }
+  };
+  let active = null;
+
+  function activate(id) {
+    active = id;
+    for (const [key, app] of Object.entries(apps)) {
+      app.window.classList.toggle("front", key === id);
+    }
+  }
+
+  function place(id, reset = false) {
+    const app = apps[id];
+    const w = desktop.clientWidth;
+    const h = desktop.clientHeight;
+    const mobile = w <= 640;
+    const width = Math.min(630, w - (mobile ? 16 : 118));
+    const height = Math.min(720, h - (mobile ? 200 : 150));
+    if (reset || app.x === undefined) {
+      app.x = mobile ? 8 : id === "meal" ? 20 : 52;
+      app.y = mobile ? 115 : id === "meal" ? 54 : 72;
+    }
+    app.x = Math.max(0, Math.min(app.x, w - width));
+    app.y = Math.max(40, Math.min(app.y, h - height - 78));
+    Object.assign(app.window.style, {
+      left: `${app.x}px`, top: `${app.y}px`,
+      width: `${width}px`, height: `${height}px`
+    });
+  }
+
+  function openApp(id, opener, focus = true) {
+    const app = apps[id];
+    app.opener = opener || app.opener || app.shortcut;
+    app.window.hidden = false;
+    app.buttons.forEach(button => button.setAttribute("aria-expanded", "true"));
+    place(id);
+    activate(id);
+    if (focus) $(".close-dot", app.window).focus({ preventScroll: true });
+  }
+
+  function closeApp(id, restoreFocus = true) {
+    const app = apps[id];
+    if (app.window.hidden) return;
+    app.window.hidden = true;
+    app.buttons.forEach(button => button.setAttribute("aria-expanded", "false"));
+    if (active === id) activate(Object.keys(apps).find(key => !apps[key].window.hidden) ?? null);
+    if (restoreFocus) app.opener?.focus({ preventScroll: true });
+  }
+
+  function enableDragging(id) {
+    const app = apps[id];
+    const handle = $(".drag-handle", app.window);
+    let drag = null;
+    handle.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || drag || event.target.closest("button")) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: app.x, top: app.y };
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener("pointermove", event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      app.x = drag.left + event.clientX - drag.x;
+      app.y = drag.top + event.clientY - drag.y;
+      place(id);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      handle.addEventListener(type, event => {
+        if (event.pointerId === drag?.id) drag = null;
+      });
+    }
+  }
+
+  for (const [id, app] of Object.entries(apps)) {
+    app.buttons = [];
+    for (const [container, className] of [["#shortcuts", "shortcut"], ["#dock", "dock-button"]]) {
+      const button = document.createElement("button");
+      button.className = className;
+      button.title = app.title;
+      button.setAttribute("aria-label", `${app.title} 열기`);
+      button.setAttribute("aria-controls", app.window.id);
+      button.setAttribute("aria-expanded", "false");
+
+      const icon = document.createElement("span");
+      icon.className = `app-icon ${app.color}`;
+      icon.textContent = app.icon;
+      icon.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      if (className === "shortcut") {
+        label.textContent = app.title;
+        app.shortcut = button;
+      } else {
+        label.className = "running-dot";
+        label.setAttribute("aria-hidden", "true");
+      }
+      button.append(icon, label);
+      button.addEventListener("click", () => openApp(id, button));
+      $(container).append(button);
+      app.buttons.push(button);
+    }
+    app.window.addEventListener("pointerdown", () => activate(id));
+    app.window.addEventListener("focusin", () => activate(id));
+    $(".close-dot", app.window).addEventListener("click", () => closeApp(id));
+    place(id, true);
+    enableDragging(id);
+  }
+
+  let wasMobile = desktop.clientWidth <= 640;
+  new ResizeObserver(() => {
+    const mobile = desktop.clientWidth <= 640;
+    Object.keys(apps).forEach(id => place(id, mobile !== wasMobile));
+    wasMobile = mobile;
+  }).observe(desktop);
+
+  const menuTriggers = $$(".menu-trigger");
+  const panelFor = button => document.getElementById(button.getAttribute("aria-controls"));
+
+  function closeMenus() {
+    for (const button of menuTriggers) {
+      button.setAttribute("aria-expanded", "false");
+      panelFor(button).hidden = true;
+    }
+  }
+
+  for (const button of menuTriggers) {
+    button.addEventListener("click", () => {
+      const wasOpen = !panelFor(button).hidden;
+      closeMenus();
+      if (!wasOpen) {
+        panelFor(button).hidden = false;
+        button.setAttribute("aria-expanded", "true");
+      }
+    });
+    button.addEventListener("keydown", event => {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      closeMenus();
+      button.setAttribute("aria-expanded", "true");
+      panelFor(button).hidden = false;
+      $("button", panelFor(button)).focus();
+    });
+  }
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest("#menu-bar")) closeMenus();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || dialog.open) return;
+    const trigger = menuTriggers.find(button => !panelFor(button).hidden);
+    closeMenus();
+    trigger?.focus();
+  });
+
+  const clockFormat = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit"
+  });
+  function updateClock() {
+    $("#clock").textContent = clockFormat.format(new Date());
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  function todayInKorea() {
+    const parts = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const date = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+    return `${date.year}-${date.month}-${date.day}`;
+  }
+
+  let infoOpener = null;
+  function showInfo(title, description, opener, food = null) {
+    if (dialog.open) return;
+    infoOpener = opener;
+    $("#detail-name").textContent = title;
+    $("#detail-description").textContent = description;
+    $("#detail-category").hidden = !food;
+    $("#detail-category").textContent = food?.category ?? "";
+    $("#detail-notice").hidden = !food;
+    const image = $("#detail-image");
+    image.hidden = !food?.photo;
+    image.alt = food?.photo ? `${title} 참고 사진` : "";
+    if (food?.photo) image.src = photoUrl(food.photo);
+    else image.removeAttribute("src");
+    dialog.showModal();
+  }
+
+  $("#detail-image").addEventListener("error", event => { event.target.hidden = true; });
+  dialog.addEventListener("close", () => infoOpener?.focus({ preventScroll: true }));
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+
+  for (const button of $$("[data-action]")) {
+    button.addEventListener("click", () => {
+      const opener = $(".menu-trigger", button.closest(".menu-group"));
+      closeMenus();
+      opener.focus();
+      switch (button.dataset.action) {
+        case "meal": openApp("meal", opener); break;
+        case "tray": openApp("tray", opener); break;
+        case "today": openApp("meal", opener); selectDate(todayInKorea()); break;
+        case "arrange": Object.keys(apps).forEach(id => place(id, true)); break;
+        case "close-active": if (active) closeApp(active, false); break;
+        case "desktop": Object.keys(apps).forEach(id => closeApp(id, false)); break;
+        case "help":
+          showInfo("사용 방법",
+            "날짜를 바꾸면 두 창이 함께 갱신돼요.\n제목 표시줄을 잡으면 창을 움직일 수 있어요.\n음식을 누르면 상세 정보가 열려요.\n빨간 버튼으로 창을 닫고 Dock에서 다시 열 수 있어요.",
+            opener);
+          break;
+        case "about":
+          showInfo("두근두근 급식실",
+            "나이스 교육정보 개방 포털에서 당곡고등학교 점심 식단을 조회하는 학습용 웹 앱이에요. Finder 스타일 화면은 브라우저 안에서만 동작해요.",
+            opener);
+      }
+    });
+  }
+
+  // 하트는 음식 이름별로 이 탭에 저장해요. 저장이 막혀도 화면에서는 동작해요.
+  const storageKey = "dugeun-lunch-hearts-v2";
+  const counts = new Map();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}") ?? {};
+    for (const [key, value] of Object.entries(saved)) {
+      if (Number.isSafeInteger(value) && value >= 0) counts.set(key, value);
+    }
+  } catch {}
+
+  function heartCount(name) { return counts.get(name) ?? 0; }
+  function updateHearts() {
+    for (const button of $$(".heart-button")) {
+      const name = button.dataset.food;
+      const count = heartCount(name);
+      button.textContent = `❤️ ${count}`;
+      button.setAttribute("aria-label", `${name} 하트 추가, 현재 ${count}개`);
+    }
+  }
+
+  function classifyFood(name) {
+    const match = foodInfo.get(name.replace(/\s/g, ""));
+    if (match) return { name, photo: match[0], category: match[1], description: match[2] };
+    // 사진이 없는 음식은 이름 끝을 보고 급식판에서만 대략 분류해요.
+    let category = "기타 메뉴";
+    if (/(볶음밥|비빔밥|덮밥|쌀밥|잡곡밥|현미밥|흑미밥|기장밥|보리밥|^밥)$/.test(name)) category = "밥";
+    else if (/(국|찌개|탕|전골)$/.test(name)) category = "국·탕";
+    else if (/(우유|주스|요구르트|요거트|호떡|쿠키|케이크|아이스크림)$/.test(name)) category = "간식";
+    return { name, category, description: "이 음식의 사진과 설명은 아직 등록되지 않았어요." };
+  }
+
+  function foodVisual(food) {
+    const placeholder = document.createElement("span");
+    placeholder.className = "placeholder";
+    placeholder.textContent = "🍽️";
+    placeholder.setAttribute("aria-hidden", "true");
+    if (!food.photo) return placeholder;
+
+    const image = document.createElement("img");
+    image.className = "food-image";
+    image.alt = "";
+    image.loading = "lazy";
+    image.addEventListener("error", () => image.replaceWith(placeholder), { once: true });
+    image.src = photoUrl(food.photo);
+    return image;
+  }
+
+  function foodButton(food, trayCell = false, large = false) {
+    const button = document.createElement("button");
+    button.className = trayCell ? `tray-cell${large ? " large" : ""}` : "food-button";
+    button.setAttribute("aria-label", `${food.name} 정보 보기`);
+    button.setAttribute("aria-haspopup", "dialog");
+    const text = document.createElement("span");
+    const name = document.createElement("span");
+    if (!trayCell) name.className = "food-name";
+    name.textContent = food.name;
+    text.append(name);
+    if (!trayCell) {
+      const category = document.createElement("span");
+      category.className = "food-category";
+      category.textContent = `${food.category} · 자세히 보기`;
+      text.append(category);
+    }
+    button.append(foodVisual(food), text);
+    button.addEventListener("click", () => showInfo(food.name, food.description, button, food));
+    return button;
+  }
+
+  function menuCard(food, withHeart) {
+    const card = document.createElement("li");
+    card.className = "menu-card";
+    card.append(foodButton(food));
+    if (withHeart) {
+      const heart = document.createElement("button");
+      heart.className = "heart-button";
+      heart.dataset.food = food.name;
+      heart.addEventListener("click", () => {
+        counts.set(food.name, Math.min(Number.MAX_SAFE_INTEGER, heartCount(food.name) + 1));
+        try { sessionStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(counts))); } catch {}
+        updateHearts();
+      });
+      card.append(heart);
+    }
+    return card;
+  }
+
+  function renderFoods(foods) {
+    $("#menu-list").replaceChildren(...foods.map(food => menuCard(food, true)));
+    updateHearts();
+
+    const tray = $("#tray");
+    const rice = foods.find(food => food.category === "밥");
+    const soup = foods.find(food => food.category === "국·탕");
+    const sides = foods.filter(food =>
+      food !== rice && food !== soup && !["밥", "국·탕", "간식"].includes(food.category)
+    ).slice(0, 4);
+    const mains = [rice, soup].filter(Boolean);
+    const used = new Set([...sides, ...mains]);
+    const extras = foods.filter(food => !used.has(food));
+
+    tray.replaceChildren(
+      ...sides.map(food => foodButton(food, true)),
+      ...mains.map(food => foodButton(food, true, true))
+    );
+    // 반찬이 네 개 미만이어도 밥과 국은 다음 줄에서 시작해요.
+    if (sides.length && mains.length) tray.children[sides.length].style.gridColumn = "1 / span 2";
+    tray.hidden = used.size === 0;
+    $("#extras").replaceChildren(...extras.map(food => menuCard(food, false)));
+    $("#dessert").hidden = extras.length === 0;
+  }
+
+  const endpoint = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+  const dateInputs = [$("#meal-date"), $("#tray-date")];
+  let currentRequest = null;
+
+  function showStatus(message, calories = null) {
+    for (const { window: appWindow } of Object.values(apps)) {
+      $(".status", appWindow).textContent = message;
+      const output = $(".calories", appWindow);
+      output.hidden = calories === null;
+      output.textContent = calories === null ? "" : `칼로리: ${calories}`;
+    }
+  }
+
+  async function selectDate(date) {
+    currentRequest?.abort();
+    dateInputs.forEach(input => { input.value = date; });
+    renderFoods([]);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || dateInputs.some(input => !input.validity.valid)) {
+      showStatus("급식 날짜를 선택해 주세요.");
+      return;
     }
 
-    async function loadMeal() {
-      // 날짜를 빠르게 바꿔도 이전 응답이 새 결과를 덮어쓰지 않게 합니다.
-      currentRequest?.abort();
-      meal.hidden = true;
-      menu.replaceChildren();
-      calories.textContent = '';
+    const request = new AbortController();
+    currentRequest = request;
+    const ymd = date.replace(/-/g, "");
+    const params = new URLSearchParams({
+      Type: "json",
+      ATPT_OFCDC_SC_CODE: "B10",
+      SD_SCHUL_CODE: "7010073",
+      MMEAL_SC_CODE: "2",
+      MLSV_YMD: ymd
+    });
+    showStatus("점심 급식을 불러오는 중이에요…");
 
-      if (!dateInput.value || !dateInput.validity.valid) {
-        status.textContent = '급식 날짜를 선택해 주세요.';
+    try {
+      const response = await fetch(`${endpoint}?${params}`, { signal: request.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (request.signal.aborted) return;
+
+      const noMeal = "이 날짜에는 등록된 점심 급식이 없어요.";
+      if (data.RESULT?.CODE === "INFO-200") {
+        showStatus(noMeal);
         return;
       }
 
-      const request = new AbortController();
-      currentRequest = request;
-      const date = dateInput.value.replaceAll('-', '');
-      const params = new URLSearchParams({
-        Type: 'json',
-        ATPT_OFCDC_SC_CODE: 'B10',
-        SD_SCHUL_CODE: '7010073',
-        MMEAL_SC_CODE: '2',
-        MLSV_YMD: date
-      });
-
-      status.textContent = '점심 급식을 불러오는 중입니다…';
-
-      try {
-        const response = await fetch(`${endpoint}?${params}`, {
-          signal: request.signal
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const data = await response.json();
-        if (request.signal.aborted) return;
-
-        if (data.RESULT?.CODE === 'INFO-200') {
-          status.textContent = '이 날짜에는 등록된 점심 급식이 없습니다.';
-          return;
-        }
-
-        const rows = data.mealServiceDietInfo?.[1]?.row;
-        if (!Array.isArray(rows)) throw new Error('예상하지 못한 응답 형식');
-
-        const lunch = rows.find(row => row.MLSV_YMD === date);
-        if (!lunch) {
-          status.textContent = '이 날짜에는 등록된 점심 급식이 없습니다.';
-          return;
-        }
-
-        const dishes = (lunch.DDISH_NM ?? '')
-          .split(/<br\s*\/?>/i)
-          // 메뉴 끝의 숫자 괄호만 제거하고, (국내산) 같은 표기는 남깁니다.
-          .map(dish => dish.replace(/\s*\(\s*\d+(?:\s*\.\s*\d+)*\s*\.?\s*\)\s*$/, '').trim())
-          .filter(Boolean);
-
-        for (const dish of dishes) {
-          const item = document.createElement('li');
-          item.textContent = dish;
-          menu.append(item);
-        }
-
-        calories.textContent = `칼로리: ${lunch.CAL_INFO?.trim() || '정보 없음'}`;
-        meal.hidden = false;
-        status.textContent = dishes.length
-          ? '점심 급식을 불러왔습니다.'
-          : '등록된 메뉴 정보가 없습니다.';
-      } catch (error) {
-        if (request.signal.aborted) return;
-        status.textContent = '급식 정보를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
-        console.error(error);
+      const rows = data.mealServiceDietInfo?.[1]?.row;
+      if (!Array.isArray(rows)) throw new Error("예상하지 못한 나이스 응답");
+      const lunch = rows.find(row => String(row.MLSV_YMD) === ymd);
+      if (!lunch) {
+        showStatus(noMeal);
+        return;
       }
-    }
 
-    dateInput.value = todayInKorea();
-    dateInput.addEventListener('change', loadMeal);
-    loadMeal();
-  </script>
+      // 메뉴 끝의 알레르기 숫자 괄호만 빼고, (국내산) 같은 표기는 남겨요.
+      const foods = String(lunch.DDISH_NM ?? "")
+        .split(/<br\s*\/?>/i)
+        .map(dish => dish.replace(/\s*\(\s*\d+(?:\s*\.\s*\d+)*\s*\.?\s*\)\s*$/, "").trim())
+        .filter(Boolean)
+        .map(classifyFood);
+
+      renderFoods(foods);
+      showStatus(
+        foods.length ? `${date} · 점심` : "등록된 메뉴 이름이 없어요.",
+        String(lunch.CAL_INFO ?? "").trim() || "정보 없음"
+      );
+    } catch (error) {
+      if (request.signal.aborted) return;
+      showStatus("급식 정보를 불러오지 못했어요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.");
+      console.error(error);
+    }
+  }
+
+  dateInputs.forEach(input => input.addEventListener("change", () => selectDate(input.value)));
+  $$(".today-button").forEach(button => button.addEventListener("click", () => selectDate(todayInKorea())));
+  openApp("meal", apps.meal.shortcut, false);
+  selectDate(todayInKorea());
+</script>
 </body>
 </html>
